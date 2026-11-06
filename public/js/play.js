@@ -8,7 +8,7 @@ if (!pid || !/^[a-z0-9]{6,40}$/i.test(pid)) {
 }
 let pickTeam = params.get('team') === '1' ? 1 : 0;
 let S = null, net = null, netState = 'connecting';
-let built = null, renderKey = null, editing = false, renaming = false, pending = null;
+let built = null, renderKey = null, editing = false, renaming = false, pending = null, roomClosed = false;
 
 const NET = { connecting: 'Bağlanıyor', open: 'Bağlı', lost: 'Koptu', noroom: 'Oda yok', error: 'Hata' };
 
@@ -36,8 +36,33 @@ function start() {
       const pill = $('#pill');
       if (pill) { pill.className = 'status-pill ' + st; pill.textContent = NET[st] || st; }
       if (!S) render();
+      updateNetBanner();
+    },
+    onClosed: () => {
+      store.del('sokopop-lastroom');
+      roomClosed = true;
+      code = '';
+      S = null;
+      updateNetBanner();
+      render();
     },
   });
+}
+
+// Oyun sürerken bağlantı koparsa ekranda açıkça söyle
+function updateNetBanner() {
+  let el = $('#netBanner');
+  const show = S && netState !== 'open';
+  if (!show) { if (el) el.remove(); return; }
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'netBanner';
+    el.className = 'net-banner';
+    document.body.appendChild(el);
+  }
+  el.textContent = netState === 'noroom'
+    ? 'Büyük ekran şu an kapalı. Açılınca kendiliğinden bağlanacaksın…'
+    : 'Bağlantı koptu, yeniden bağlanılıyor…';
 }
 
 function onEvent(ev) {
@@ -110,14 +135,16 @@ function renderRoomForm(app) {
   app.innerHTML = `
     <div style="text-align:center;margin-top:10px">
       <h1 class="logo" style="font-size:52px">ŞOKOPOP</h1><br>
-      <span class="tagline">90'lar Magazin Yarışması</span>
+      <span class="tagline">Magazin Yarışması</span>
     </div>
     <div class="box panel">
+      ${roomClosed ? '<p style="font-weight:800">Oda, sahibi tarafından kapatıldı. Başka bir odaya katılabilirsin.</p>' : ''}
       <h2>Oda kodu?</h2>
-      <p>Büyük ekranın sağ üstündeki kodu yaz ya da QR'ı okut.</p>
+      <p>Büyük ekranda yazan kodu gir.</p>
       <input id="roomInput" maxlength="8" placeholder="ÖRN. K7MPA" autocomplete="off" style="text-align:center;font-size:24px;letter-spacing:4px;text-transform:uppercase">
       <button class="btn ink" id="roomBtn">BAĞLAN</button>
     </div>`;
+  $('#roomInput').onkeydown = e => { if (e.key === 'Enter') $('#roomBtn').click(); };
   $('#roomBtn').onclick = () => {
     const v = $('#roomInput').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (v.length < 4) return toast('Kodu kontrol et');
@@ -136,7 +163,7 @@ function renderJoin(app) {
   app.innerHTML = `
     <div style="text-align:center;margin-top:10px">
       <h1 class="logo" style="font-size:52px">ŞOKOPOP</h1><br>
-      <span class="tagline">90'lar Magazin Yarışması</span>
+      <span class="tagline">Magazin Yarışması</span>
     </div>
     <div class="box panel">
       <h2>Kimsin sen?</h2>

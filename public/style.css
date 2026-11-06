@@ -185,6 +185,9 @@ input:focus, select:focus { outline: 3px solid var(--pink); outline-offset: 1px;
 .status-pill.lost, .status-pill.error, .status-pill.busy, .status-pill.noroom { --st: var(--red); }
 .fig-mystery { display: grid; place-items: center; background: var(--purple); color: #fff; font-family: 'Bungee', Impact, sans-serif; font-size: 110px; animation: wobble 1.4s ease-in-out infinite; }
 
+/* Telefonda bağlantı uyarısı */
+.net-banner { position: fixed; left: 0; right: 0; top: 0; z-index: 70; background: var(--red); color: #fff; font-weight: 800; font-size: 14px; text-align: center; padding: 8px 12px; }
+
 /* ---------- Footer afişi ---------- */
 .site-foot { display: flex; justify-content: center; padding: 28px 0 0; }
 .site-foot img { display: block; width: min(1400px, 100%); height: auto; aspect-ratio: 3 / 1; }
@@ -198,7 +201,7 @@ input:focus, select:focus { outline: 3px solid var(--pink); outline-offset: 1px;
   animation: floaty var(--d) ease-in-out var(--delay) infinite alternate;
 }
 @keyframes floaty { to { transform: translateY(-12px) rotate(var(--r2)); } }
-body > :not(.sticker-layer):not(.flash):not(.toast) { position: relative; z-index: 1; }
+body > :not(.sticker-layer):not(.flash):not(.toast):not(.net-banner) { position: relative; z-index: 1; }
 @media (prefers-reduced-motion: reduce) {
   .sticker-layer img { animation: none; }
 }

@@ -1,10 +1,10 @@
-# ŞOKOPOP — 90'lar Magazin Yarışması
+# ŞOKOPOP — Magazin Yarışması
 
-İki takımın telefonla oynadığı, 90'lar magazin temalı parti oyunu. Büyük ekran (TV/laptop) QR gösterir, herkes telefonundan katılır. Deneme
+İki takımın telefonla oynadığı, 80'lerden 2010'lara magazin ve popüler kültür temalı parti oyunu. Büyük ekran (TV/laptop) oda açar; herkes telefonundan karekodla ya da oda koduyla katılır.
 
 ## Modlar
 
-**🎤 Bilgi Yarışması** — 190+ soruluk arşivden her oyunda rastgele sorular (şıklar da karışır).
+**🎤 Bilgi Yarışması** — 545 soruluk, 24 kategorili arşivden her oyunda rastgele sorular (şıklar da karışır).
 Soru büyük ekranda, şıklar telefonlarda. Doğru ve hızlı olan çok kazanır:
 1000 puana kadar hız puanı, ilk doğruya +100, üst üste doğrulara seri bonusu.
 Sonda **takım şampiyonu**, **bireysel podyum** ve özel ödüller (Flaş Muhabir, Manşet Serisi) açıklanır.
@@ -18,7 +18,12 @@ Takımlar adlarını telefonlarından değiştirebilir.
 Sunucu yok: oyun motoru büyük ekranın tarayıcısında çalışır, telefonlar ona
 [PeerJS](https://peerjs.com) (WebRTC) ile doğrudan bağlanır. Bu yüzden site tamamen statiktir
 ve Vercel'de ek ayar gerektirmeden çalışır. Telefonların aynı Wi‑Fi'de olması gerekmez.
-Büyük ekran sayfası yenilense de oyun kaldığı yerden devam eder.
+
+## Odalar
+
+- Ana sayfadan **Oda aç** ile oda açılır; **Odaya katıl** ile kod girilir. Kod, `/play` sayfasına da yazılabilir.
+- Oda, sahibi **Odayı kapat** diyene kadar geçerlidir. Sayfa yenilense, sekme kapanıp açılsa ya da internet gidip gelse de aynı kod ve oyun durumu korunur; telefonlar kendiliğinden geri bağlanır.
+- Oda, açıldığı tarayıcıda yaşar: o sekme kapalıyken ya da cihaz uyurken kimse bağlanamaz, açılınca kaldığı yerden devam eder.
 
 ## Yayınlama (Vercel)
 

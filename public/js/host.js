@@ -7,7 +7,7 @@ if (!code) { code = newCode(); store.set('sokopop-room', code); }
 let saved = null;
 try { saved = JSON.parse(store.get('sokopop-state') || 'null'); } catch {}
 
-const NET = { connecting: 'Bağlanıyor…', open: 'Oda açık', busy: 'Oda kodu meşgul, tekrar deneniyor…', error: 'Bağlantı sorunu, tekrar deneniyor…' };
+const NET = { connecting: 'Bağlanıyor…', open: 'Oda açık', busy: 'Oda başka bir sekmede açık olabilir, tekrar deneniyor…', error: 'Bağlantı sorunu, tekrar deneniyor…' };
 const CIRC_SMALL = 2 * Math.PI * 40;
 const CIRC_BIG = 2 * Math.PI * 88;
 let S = null, built = null, qKey = null, flushTimer = null, lastTick = null;
@@ -45,11 +45,31 @@ document.addEventListener('click', unlockAudio, { once: true });
 
 // ───────── Oda & bağlantı ─────────
 function setNet(st) {
+  if (st === 'open') store.set('sokopop-room-live', code);
+  // Yeni üretilen kod başkasında kullanılıyorsa (çok düşük ihtimal) başka kod al
+  if (st === 'busy' && store.get('sokopop-room-live') !== code) {
+    store.set('sokopop-room', newCode());
+    return location.reload();
+  }
   const el = $('#netStatus');
   el.className = 'status-pill ' + st;
   el.textContent = NET[st] || st;
 }
 $('#roomCode').innerHTML = `<small>ODA</small>${code}`;
+$('#closeRoom').onclick = closeRoom;
+
+// Ekran uykuya geçip odayı düşürmesin (destekleyen tarayıcılarda)
+async function keepAwake() {
+  try { if (!document.hidden && navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch {}
+}
+keepAwake();
+document.addEventListener('visibilitychange', keepAwake);
+
+// Bağlı oyuncu varken sekme yanlışlıkla kapanmasın
+let closing = false;
+window.addEventListener('beforeunload', e => {
+  if (!closing && S && S.players.some(p => p.online)) e.preventDefault();
+});
 
 function playUrl(team) {
   const u = new URL('play', location.href);
@@ -72,11 +92,14 @@ function qrSvg(text) {
   return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
 }
 
-function newRoom() {
-  if (!confirm('Yeni oda kodu oluşturulsun mu? Oyuncuların QR\'ı yeniden okutması gerekir.')) return;
-  store.set('sokopop-room', newCode());
+async function closeRoom() {
+  if (!confirm(`${code} kodlu oda kapatılsın mı? Herkesin bağlantısı kesilir ve puanlar silinir.`)) return;
+  closing = true;
+  await room.close();
+  store.del('sokopop-room');
+  store.del('sokopop-room-live');
   store.del('sokopop-state');
-  location.reload();
+  location.href = '/';
 }
 
 // ───────── Ortak parçalar ─────────
@@ -92,7 +115,7 @@ function memberChips(team, { kick = false, narrator = null } = {}) {
 function stageBar() {
   return `<div class="stagebar">
     <div class="mini-qr">${qrSvg(playUrl())}</div>
-    <div>Geç kalan mı var? Okut, katıl!<br><span style="color:var(--yellow)">Oda kodu: ${code}</span></div>
+    <div>Geç kalan mı var? Okut, katıl!<br><span style="color:var(--yellow)">${esc(location.host)}/play · Kod: ${code}</span></div>
     <div class="spacer"></div>
     <div id="autoInfo"></div>
     <div id="controls"></div>
@@ -174,6 +197,10 @@ function buildLobby() {
       <li>Doğru +1, Tabu −1, Pas 0 puan.</li>`;
 
   $('#main').innerHTML = `
+    <div class="join-banner">
+      <span>📱 Karekod okutamayan: <b>${esc(location.host)}/play</b> adresine girip kodu yazsın</span>
+      <b class="join-code">${code}</b>
+    </div>
     <div class="modes">
       <button class="btn ${quiz ? 'sel pink' : ''}" data-mode="quiz">🎤 Bilgi Yarışması</button>
       <button class="btn ${quiz ? '' : 'sel blue'}" data-mode="tabu">🤐 Magazin Tabu</button>
@@ -186,7 +213,6 @@ function buildLobby() {
         <button class="btn pink" id="startBtn">OYUNU BAŞLAT</button>
         <ul class="rules">${rules}</ul>
         <p class="muted" style="margin:0;font-size:13px">Takımlar adlarını telefonlarından da değiştirebilir.</p>
-        <button class="linkbtn" id="newRoom">Yeni oda kodu oluştur</button>
       </div>
       ${team(1)}
     </section>`;
@@ -194,7 +220,6 @@ function buildLobby() {
   document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => act('settings', { mode: b.dataset.mode }));
   document.querySelectorAll('.tname').forEach(i => i.onchange = () => act('renameTeam', { team: +i.dataset.i, name: i.value }));
   $('#startBtn').onclick = () => { unlockAudio(); act('start'); };
-  $('#newRoom').onclick = newRoom;
 
   if (quiz) {
     const sendQuiz = () => act('settings', {
