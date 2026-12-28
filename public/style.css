@@ -188,6 +188,15 @@ input:focus, select:focus { outline: 3px solid var(--pink); outline-offset: 1px;
 /* Telefonda bağlantı uyarısı */
 .net-banner { position: fixed; left: 0; right: 0; top: 0; z-index: 70; background: var(--red); color: #fff; font-weight: 800; font-size: 14px; text-align: center; padding: 8px 12px; }
 
+/* ---------- Frekans skalası ---------- */
+.scale { width: 100%; display: grid; gap: 10px; }
+.scale-track { position: relative; height: 56px; border: 4px solid var(--ink); border-radius: 14px; background: linear-gradient(90deg, var(--blue), var(--yellow), var(--pink)); }
+.scale-zone { position: absolute; top: 0; bottom: 0; background: rgba(255, 255, 255, .55); }
+.scale-mark { position: absolute; top: -12px; bottom: -12px; width: 10px; margin-left: -5px; background: var(--ink); border-radius: 6px; }
+.scale-mark.guess { background: #fff; border: 3px solid var(--ink); width: 16px; margin-left: -8px; }
+.scale-ends { display: flex; justify-content: space-between; gap: 16px; font-family: 'Bungee', Impact, sans-serif; font-size: 16px; }
+.scale-ends span:last-child { text-align: right; }
+
 /* ---------- Footer afişi ---------- */
 .site-foot { display: flex; justify-content: center; padding: 28px 0 0; }
 .site-foot img { display: block; width: min(1400px, 100%); height: auto; aspect-ratio: 3 / 1; }

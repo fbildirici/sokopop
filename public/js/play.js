@@ -67,6 +67,7 @@ function updateNetBanner() {
 
 function onEvent(ev) {
   const vib = p => navigator.vibrate && navigator.vibrate(p);
+  if (EXTRA_PLAY[S.mode]) return vib(60);
   if (S.mode === 'quiz') {
     if (ev.type === 'question') vib(60);
     if (ev.type === 'reveal') vib(S.mine && S.mine.result && S.mine.result.ok ? [40, 40, 40] : 200);
@@ -127,8 +128,11 @@ function render() {
     renderKey = key;
     return renderQuiz(app);
   }
-  built = 'tabu';
-  renderTabu(app);
+  if (S.mode === 'tabu') {
+    built = 'tabu';
+    return renderTabu(app);
+  }
+  renderExtra(app);
 }
 
 function renderRoomForm(app) {
@@ -221,8 +225,10 @@ function renderLobby(app) {
       </div>
     </div>
     <div class="box panel">
-      <h2 style="font-size:20px">${quiz ? '🎤 Bilgi Yarışması' : '🤐 Magazin Tabu'}</h2>
-      ${quiz
+      <h2 style="font-size:20px">${MODE_INFO[S.mode].title}</h2>
+      ${MODE_INFO[S.mode].rules
+        ? MODE_INFO[S.mode].rules.map(r => `<p>${r}</p>`).join('')
+        : quiz
         ? `<p>Soru büyük ekranda, şıklar burada. <b>Ne kadar hızlı</b> doğru bilirsen o kadar çok puan: 1000'e kadar, ilk doğruya +100, üst üste doğrulara seri bonusu.</p>
            <p>Puanın hem sana hem takımına yazılır. Sonda takım ve bireysel şampiyonlar açıklanır!</p>`
         : `<p>Sıra sana gelince kart <b>senin telefonunda</b> çıkar. Yasaklı kelimeleri söylemeden takımına anlat.</p>
@@ -395,7 +401,7 @@ function tick() {
   }
   const bar = $('#timebar');
   if (!bar) return;
-  const total = S.mode === 'quiz' ? S.time * 1000 : S.settings.tabu.duration * 1000;
+  const total = S.mode === 'quiz' ? S.time * 1000 : S.mode === 'tabu' ? S.settings.tabu.duration * 1000 : S.dur;
   const ms = remainingMs(S.endsAt), sec = Math.ceil(ms / 1000);
   $('#timefill').style.width = (100 * ms / total) + '%';
   $('#timetxt').textContent = sec + ' sn';

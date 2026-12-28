@@ -11,6 +11,12 @@ Sonda **takım şampiyonu**, **bireysel podyum** ve özel ödüller (Flaş Muhab
 
 **🤐 Magazin Tabu** — Anlatıcı kartı kendi telefonunda görür, rakip takım yasaklı kelimeleri izleyip TABU! basar.
 
+**📰 Manşet Uydur** — Yarım bir manşet çıkar, herkes telefonundan sonunu uydurur, sonra gerçek sahtelerin arasından bulunur. Gerçeği bulan +1000, uydurmasına kanılan kişi başı +500. Takım puanı üye ortalaması.
+
+**🙋 Kaç Kişi Bildi?** — Herkes gizlice Evet/Hayır der ve toplam "Evet" sayısını tahmin eder. Takım tahmini üyelerin ortalamasıdır: tam isabet 3, bir fark 1, daha yakın takıma +1. Kimin ne dediği hiçbir ekranda görünmez.
+
+**📻 Frekans** — Anlatıcı skaladaki gizli noktayı telefonunda görür ve tek bir örnek söyler; takımı ibreyi oraya getirir (4 / 3 / 2 puan). Her takımda en az 2 kişi gerekir.
+
 Takımlar adlarını telefonlarından değiştirebilir.
 
 ## Nasıl çalışır
@@ -42,5 +48,6 @@ Terminalde yazan ağ adresini (ör. `http://192.168.1.20:3000`) büyük ekranda 
 
 - Sorular: `public/data/questions.js` — `{ c: kategori, q: soru, a: [DOĞRU, yanlış, yanlış, yanlış], f: figür, x: açıklama }`
 - Tabu kartları: `public/data/tabu-cards.js`
+- Manşetler, "kaç kişiyiz" cümleleri, frekans skalaları: `public/data/mode-cards.js`
 - Figür afişi: `public/img/figurler.webp` (soru ekranlarında ilgili karakter buradan kırpılır)
 - Dekor ikonları: `public/img/stickers/` (her açılışta sayfaya rastgele dağılır)

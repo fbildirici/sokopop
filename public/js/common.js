@@ -139,6 +139,22 @@ const OPTION_STYLE = [
   { cls: 'opt2', shape: '●' },
   { cls: 'opt3', shape: '■' },
 ];
+const MODE_INFO = {
+  quiz: { title: '🎤 Bilgi Yarışması', color: 'pink' },
+  tabu: { title: '🤐 Magazin Tabu', color: 'blue' },
+  manset: {
+    title: '📰 Manşet Uydur', color: 'green',
+    rules: ['Ekranda <b>yarım bir manşet</b> çıkar, herkes telefonundan sonunu uydurur.', 'Sonra gerçeği sahtelerin arasından bul: <b>+1000</b>.', 'Uydurmana kanan <b>her kişi +500</b>. Takım puanı üye ortalaması.'],
+  },
+  kac: {
+    title: '🙋 Kaç Kişi Bildi?', color: 'red',
+    rules: ['Herkes gizlice <b>Evet / Hayır</b> der ve toplam "Evet" sayısını tahmin eder.', 'Takım tahmini, üyelerin tahminlerinin ortalamasıdır. Konuşun!', 'Tam isabet <b>3</b>, bir fark <b>1</b>, daha yakın olan takıma <b>+1</b>.'],
+  },
+  frekans: {
+    title: '📻 Frekans', color: 'ink',
+    rules: ['Anlatıcı skaladaki <b>gizli noktayı</b> kendi telefonunda görür ve <b>tek bir örnek</b> söyler.', 'Takımı ibreyi noktaya getirmeye çalışır; rakip karışmaz.', 'Ne kadar yakın, o kadar puan: <b>4, 3 ya da 2</b>. Her takımda en az 2 kişi.'],
+  },
+};
 const fmtSec = ms => (ms / 1000).toFixed(1).replace('.', ',') + ' sn';
 const LOG_ICON = { ok: '✓', taboo: '✗', pass: '↷', time: '⏱' };
 

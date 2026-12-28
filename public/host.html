@@ -133,7 +133,21 @@
   .feed .chip { font-size: 17px; }
   .headline { font-family: 'Bungee', Impact, sans-serif; font-size: 56px; margin: 0; line-height: 1; }
 
+  /* Manşet Uydur, Kaç Kişi, Frekans */
+  .stagehead { display: grid; gap: 14px; justify-items: center; text-align: center; }
+  .headline-card { font-family: 'Bungee', Impact, sans-serif; font-size: clamp(24px, 3vw, 40px); line-height: 1.25; text-transform: uppercase; max-width: 1000px; margin: 0; }
+  .fakes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 22px; }
+  .fake { border: 4px solid var(--ink); border-radius: 14px; box-shadow: 4px 4px 0 var(--ink); background: #fff; padding: 16px 18px; font-weight: 800; font-size: clamp(18px, 1.8vw, 26px); }
+  .fake .txt { text-transform: uppercase; word-break: break-word; }
+  .fake.truth { background: var(--green); color: #fff; }
+  .fake small { display: block; font-size: 15px; margin-top: 8px; }
+  .gains { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 20px; }
+  .bignum { font-family: 'Bungee', Impact, sans-serif; font-size: 150px; line-height: 1; color: var(--pink); -webkit-text-stroke: 4px var(--ink); text-shadow: 6px 6px 0 var(--ink); }
+  .guess-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; width: min(700px, 100%); }
+  .guess-cards .tscore { flex-direction: column; text-align: center; }
+
   @media (max-width: 1000px) {
+    .fakes, .guess-cards { grid-template-columns: 1fr; }
     body { padding: 16px; }
     .lobby, .stage, .board, .infobox { grid-template-columns: 1fr; }
     .qgrid { grid-template-columns: 1fr; }
@@ -168,9 +182,12 @@
 <script src="/vendor/peerjs.min.js"></script>
 <script src="/data/questions.js"></script>
 <script src="/data/tabu-cards.js"></script>
+<script src="/data/mode-cards.js"></script>
 <script src="/js/common.js"></script>
+<script src="/js/modes.js"></script>
 <script src="/js/engine.js"></script>
 <script src="/js/net.js"></script>
+<script src="/js/host-modes.js"></script>
 <script src="/js/host.js"></script>
 </body>
 </html>

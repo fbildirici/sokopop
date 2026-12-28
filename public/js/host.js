@@ -12,7 +12,7 @@ const CIRC_SMALL = 2 * Math.PI * 40;
 const CIRC_BIG = 2 * Math.PI * 88;
 let S = null, built = null, qKey = null, flushTimer = null, lastTick = null;
 
-const engine = createEngine({ questions: QUESTIONS, cards: TABU_CARDS, saved, onChange: schedule });
+const engine = createEngine({ questions: QUESTIONS, cards: TABU_CARDS, extra: { headlines: HEADLINES, statements: STATEMENTS, scales: SCALES }, saved, onChange: schedule });
 const room = hostRoom({
   code,
   handle: (a, pid) => engine.handle(a, pid),
@@ -137,11 +137,18 @@ function render() {
     if (built !== 'lobby:' + S.settings.mode) buildLobby();
     updateLobby();
   } else if (S.mode === 'quiz') renderQuiz();
-  else renderTabu();
+  else if (S.mode === 'tabu') renderTabu();
+  else renderExtra();
 }
 
 function onEvent(ev) {
   if (ev.type === 'rename') return toast(`${ev.by ? ev.by + ' → ' : ''}Takımın yeni adı: “${ev.name}”`);
+  if (EXTRA_HOST[S.mode]) {
+    if (ev.type === 'reveal') SFX.reveal();
+    else if (ev.type === 'gameOver') SFX.win();
+    else SFX.question();
+    return;
+  }
   if (S.mode === 'quiz') {
     if (ev.type === 'question') SFX.question();
     if (ev.type === 'reveal') SFX.reveal();
@@ -156,6 +163,7 @@ function onEvent(ev) {
 function buildLobby() {
   const st = S.settings;
   const quiz = st.mode === 'quiz';
+  const extra = EXTRA_HOST[st.mode];
   built = 'lobby:' + st.mode;
   const opts = (vals, cur, fmt = v => v) => vals.map(v => `<option value="${v}" ${v === cur ? 'selected' : ''}>${fmt(v)}</option>`).join('');
   const team = i => `
@@ -166,7 +174,7 @@ function buildLobby() {
       <div class="members" id="m${i}"></div>
     </div>`;
 
-  const settings = quiz ? `
+  const settings = extra ? extra.settings(st[st.mode], opts) : quiz ? `
       <div class="row2">
         <label class="field">Soru sayısı<select id="qCount">${opts([10, 15, 20, 25, 30, 40], st.quiz.count)}</select></label>
         <label class="field">Süre / soru<select id="qTime">${opts([10, 15, 20, 25, 30], st.quiz.time, v => v + ' sn')}</select></label>
@@ -187,7 +195,7 @@ function buildLobby() {
       </div>
       <label class="field">Tur sayısı (her takım)<select id="tRounds">${opts([1, 2, 3, 4, 5, 6, 8], st.tabu.rounds)}</select></label>`;
 
-  const rules = quiz ? `
+  const rules = extra ? MODE_INFO[st.mode].rules.map(r => `<li>${r}</li>`).join('') : quiz ? `
       <li>Sorular ekranda, şıklar <b>herkesin telefonunda</b>.</li>
       <li>Doğru ve hızlı olan çok kazanır: 1000 puana kadar, <b>ilk doğruya +100</b>, üst üste doğruya seri bonusu.</li>
       <li>Sonunda <b>takım şampiyonu</b> ve <b>bireysel podyum</b> açıklanır.</li>`
@@ -202,8 +210,7 @@ function buildLobby() {
       <b class="join-code">${code}</b>
     </div>
     <div class="modes">
-      <button class="btn ${quiz ? 'sel pink' : ''}" data-mode="quiz">🎤 Bilgi Yarışması</button>
-      <button class="btn ${quiz ? '' : 'sel blue'}" data-mode="tabu">🤐 Magazin Tabu</button>
+      ${Object.entries(MODE_INFO).map(([key, m]) => `<button class="btn ${key === st.mode ? 'sel ' + m.color : ''}" data-mode="${key}">${m.title}</button>`).join('')}
     </div>
     <section class="lobby">
       ${team(0)}
@@ -221,7 +228,10 @@ function buildLobby() {
   document.querySelectorAll('.tname').forEach(i => i.onchange = () => act('renameTeam', { team: +i.dataset.i, name: i.value }));
   $('#startBtn').onclick = () => { unlockAudio(); act('start'); };
 
-  if (quiz) {
+  if (extra) {
+    const fields = document.querySelectorAll('[data-opt]');
+    fields.forEach(f => f.onchange = () => act('settings', { [st.mode]: Object.fromEntries([...fields].map(x => [x.dataset.opt, +x.value])) }));
+  } else if (quiz) {
     const sendQuiz = () => act('settings', {
       quiz: { count: +$('#qCount').value, time: +$('#qTime').value, teamScore: $('#qTeamScore').value, autoNext: $('#qAuto').checked },
     });
@@ -251,9 +261,10 @@ function updateLobby() {
     const pool = engine.categories.filter(c => cats.includes(c.name)).reduce((n, c) => n + c.count, 0);
     $('#qPool').textContent = `(${pool} soruluk havuz)`;
   }
-  const ready = [0, 1].every(t => S.players.some(p => p.team === t));
+  const min = S.settings.mode === 'frekans' ? 2 : 1;
+  const ready = [0, 1].every(t => S.players.filter(p => p.team === t).length >= min);
   $('#startBtn').disabled = !ready;
-  $('#startBtn').textContent = ready ? 'OYUNU BAŞLAT' : 'HER TAKIMA OYUNCU BEKLENİYOR';
+  $('#startBtn').textContent = ready ? 'OYUNU BAŞLAT' : min > 1 ? `HER TAKIMA EN AZ ${min} OYUNCU` : 'HER TAKIMA OYUNCU BEKLENİYOR';
 }
 
 // ───────── Bilgi yarışması ─────────
@@ -494,4 +505,4 @@ function tickTabu() {
   lastTick = sec;
 }
 
-setInterval(() => { if (!S) return; S.mode === 'quiz' ? tickQuiz() : tickTabu(); }, 200);
+setInterval(() => { if (!S) return; S.mode === 'quiz' ? tickQuiz() : S.mode === 'tabu' ? tickTabu() : tickExtra(); }, 200);

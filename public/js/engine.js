@@ -15,7 +15,8 @@
   const REVEAL_MS = 9000;
   const BOARD_MS = 6000;
 
-  function createEngine({ questions, cards, saved, onChange }) {
+  function createEngine({ questions, cards, extra = {}, saved, onChange }) {
+    const MODES = window.EXTRA_MODES || {};
     const CATS = [...new Set(questions.map(q => q.c))];
     const S = saved && saved.v === 2 ? saved : {
       v: 2,
@@ -33,6 +34,8 @@
       deck: [],
       cardSeq: 0,
     };
+    // Eski kayıtlı oyunlarda yeni modların ayarları yoktur
+    for (const [key, m] of Object.entries(MODES)) S.settings[key] = { ...m.defaults, ...S.settings[key] };
     // Arşive sonradan eklenen kategoriler, kayıtlı oyunu olan büyük ekranda da açık gelsin
     const qset = S.settings.quiz;
     const known = new Set(qset.knownCats || qset.categories);
@@ -273,6 +276,17 @@
       return v;
     }
 
+    // Ek modların (modes.js) motora eriştiği yer
+    const ctx = {
+      S,
+      data: extra,
+      emit,
+      shuffle,
+      teamPids,
+      pname,
+      onlinePids: () => Object.keys(S.players).filter(p => online.has(p)),
+    };
+
     // ───────── Aksiyonlar ─────────
     function act(a, pid) {
       const host = pid == null;
@@ -315,7 +329,11 @@
           if (hostOnly()) return hostOnly();
           if (g) return 'Ayarlar sadece lobide değişir';
           const st = S.settings;
-          if (a.mode === 'quiz' || a.mode === 'tabu') st.mode = a.mode;
+          if (a.mode === 'quiz' || a.mode === 'tabu' || MODES[a.mode]) st.mode = a.mode;
+          for (const [key, m] of Object.entries(MODES)) {
+            if (!a[key]) continue;
+            for (const [opt, [lo, hi]] of Object.entries(m.limits)) st[key][opt] = clamp(a[key][opt], lo, hi, st[key][opt]);
+          }
           if (a.quiz) {
             st.quiz.count = clamp(a.quiz.count, 5, 60, st.quiz.count);
             st.quiz.time = clamp(a.quiz.time, 5, 60, st.quiz.time);
@@ -337,8 +355,11 @@
         case 'start': {
           if (hostOnly()) return hostOnly();
           if (g) return 'Oyun zaten başladı';
-          if (!teamPids(0).length || !teamPids(1).length) return 'Her takımda en az bir oyuncu olmalı';
-          if (S.settings.mode === 'quiz') {
+          const min = MODES[S.settings.mode] ? MODES[S.settings.mode].minPerTeam : 1;
+          if (teamPids(0).length < min || teamPids(1).length < min) return `Her takımda en az ${min} oyuncu olmalı`;
+          if (MODES[S.settings.mode]) {
+            S.game = MODES[S.settings.mode].start(ctx);
+          } else if (S.settings.mode === 'quiz') {
             S.game = { mode: 'quiz', phase: 'countdown', qs: quizPick(), idx: -1, answers: {}, results: null, stats: {}, endsAt: 0, autoAt: 0, startedAt: 0 };
             quizNext(S.game);
           } else {
@@ -356,6 +377,8 @@
       }
 
       if (!g) return 'Oyun başlamadı';
+
+      if (MODES[g.mode]) return MODES[g.mode].act(ctx, g, a, pid);
 
       if (g.mode === 'quiz') {
         switch (a.type) {
@@ -429,6 +452,9 @@
 
       handle(a, pid = null) {
         const err = act(a || {}, pid);
+        // Oyuncu ayrılır ya da takım değiştirirse ek modlar kendini toparlasın
+        const g = S.game;
+        if (!err && g && MODES[g.mode] && ['join', 'leave', 'kick'].includes(a.type)) MODES[g.mode].settle(ctx, g);
         if (!err) changed();
         return err;
       },
@@ -439,7 +465,8 @@
         if (!g) return;
         const t = now();
         let ch = true;
-        if (g.mode === 'quiz') {
+        if (MODES[g.mode]) ch = MODES[g.mode].tick(ctx, g);
+        else if (g.mode === 'quiz') {
           if (g.phase === 'countdown' && t >= g.endsAt) quizOpen(g);
           else if (g.phase === 'question' && t >= g.endsAt) quizReveal(g);
           else if (g.phase === 'reveal' && g.autoAt && t >= g.autoAt) quizBoard(g);
@@ -453,6 +480,7 @@
       setOnline(set) {
         online = set;
         const g = S.game;
+        if (g && MODES[g.mode]) MODES[g.mode].settle(ctx, g);
         // Bağlı herkes cevapladıysa beklemeye gerek yok
         if (g && g.mode === 'quiz' && g.phase === 'question' && Object.keys(g.answers).length) {
           const waiting = Object.keys(S.players).filter(p => online.has(p) && !g.answers[p]);
@@ -474,7 +502,7 @@
           players: Object.entries(S.players).map(([id, p]) => ({ pid: id, name: p.name, team: p.team, online: online.has(id) })),
           me: me ? { pid, name: me.name, team: me.team } : null,
         };
-        if (g) Object.assign(v, g.mode === 'quiz' ? quizView(g, pid) : tabuView(g, pid, me));
+        if (g) Object.assign(v, MODES[g.mode] ? MODES[g.mode].view(ctx, g, pid) : g.mode === 'quiz' ? quizView(g, pid) : tabuView(g, pid, me));
         return v;
       },
     };
