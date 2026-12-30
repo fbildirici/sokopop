@@ -12,7 +12,7 @@ const CIRC_SMALL = 2 * Math.PI * 40;
 const CIRC_BIG = 2 * Math.PI * 88;
 let S = null, built = null, qKey = null, flushTimer = null, lastTick = null;
 
-const engine = createEngine({ questions: QUESTIONS, cards: TABU_CARDS, extra: { headlines: HEADLINES, statements: STATEMENTS, scales: SCALES, letters: LETTERS }, saved, onChange: schedule });
+const engine = createEngine({ questions: QUESTIONS, cards: TABU_CARDS, extra: { headlines: HEADLINES, statements: STATEMENTS, scales: SCALES, letters: LETTERS, answers: ANSWERS }, saved, onChange: schedule });
 const room = hostRoom({
   code,
   handle: (a, pid) => engine.handle(a, pid),

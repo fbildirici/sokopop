@@ -17,7 +17,7 @@ Sonda **takım şampiyonu**, **bireysel podyum** ve özel ödüller (Flaş Muhab
 
 **📻 Frekans** — Anlatıcı skaladaki gizli noktayı telefonunda görür ve tek bir örnek söyler; takımı ibreyi oraya getirir (4 / 3 / 2 puan). Her takımda en az 2 kişi gerekir.
 
-**📮 O Tarz Mı?** — O Tarz Mı? podcastinden esinlenen (resmi bağı olmayan) mod. Ekrana kurgu bir dinleyici maili düşer; herkes gizlice "o tarz mı" diye karar verir ve masanın çoğunluğunu tahmin eder (+200), sonra tavsiye yazar ve en iyisi oylanır (oy başı +500). Oyuncular kendi dertlerini anonim gönderebilir.
+**📮 O Tarz Mı?** — O Tarz Mı? podcastinden esinlenen (resmi bağı olmayan) mod. Ekrana kurgu bir dinleyici sorusu düşer; herkes bir personayla (Haldun Bey, Ekrem Emmi, Gevgev Hoca… telefondan değiştirilebilir) yaratıcı cevap yazar ya da o derde uyan kilit laflardan birini yapıştırır. En iyi cevap oylanır (oy başı +500), masanın en çok bastığı lafı tutturan +200, günün kelimesini kullanan +100. Oyuncular kendi sorularını anonim gönderebilir. 92 soru ve her soruya özel hazır cevaplar vardır (`public/data/otarz-answers.js`); tur ve oyun sonunda kimin neden kazandığı dökümüyle gösterilir; son tur iki kat puanlıdır, finalde en çok oy alan cevaplar gösterilir.
 
 Takımlar adlarını telefonlarından değiştirebilir.
 

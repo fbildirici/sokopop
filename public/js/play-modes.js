@@ -7,7 +7,7 @@ const panel = (title, body = '', team = null) =>
 let draft = { round: null };
 function roundDraft() {
   const round = [S.mode, S.idx, S.headline, S.statement, S.scale, S.letter && S.letter.text].join('|');
-  if (draft.round !== round) draft = { round, text: '', yes: null, guess: null, value: 50, mail: '' };
+  if (draft.round !== round) draft = { round, text: '', yes: null, guess: null, value: 50, mail: '', persona: null };
   return draft;
 }
 
@@ -132,44 +132,51 @@ const EXTRA_PLAY = {
 EXTRA_PLAY.otarz = (app, d) => {
   const head = `<div class="box panel"><p class="muted">📮 rumuz: <b>${esc(S.letter.from)}</b></p><p class="letter-text">${esc(S.letter.text)}</p></div>`;
   const m = S.mine;
-  if (S.phase === 'verdict') {
-    if (m.verdict) {
-      app.innerHTML = `${header()}${timebarHtml()}${head}${panel('Kilitlendi 🔒', `<p>Sen: <b>${m.verdict.yes ? 'O tarz' : 'O tarz değil'}</b></p>`)}`;
-      return;
-    }
-    const pair = (name, title) => `<p><b>${title}</b></p><div class="btnrow">
-      <button class="btn ${d[name] === true ? 'picked' : ''}" data-k="${name}" data-v="1">O TARZ</button>
-      <button class="btn ${d[name] === false ? 'picked' : ''}" data-k="${name}" data-v="0">DEĞİL</button></div>`;
-    app.innerHTML = `${header()}${timebarHtml()}${head}<div class="box panel">
-      ${pair('yes', '1) Sence o tarz mı?')}${pair('guess', '2) Masanın çoğunluğu ne der?')}
-      <button class="btn ink" id="send">KİLİTLE</button></div>`;
-    app.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
-      d[b.dataset.k] = b.dataset.v === '1';
-      app.querySelectorAll(`[data-k="${b.dataset.k}"]`).forEach(x => x.classList.toggle('picked', x === b));
+  if (S.phase === 'write') {
+    if (!d.persona) d.persona = m.answer ? m.answer.persona : m.persona;
+    if (d.hukum === undefined) d.hukum = m.answer ? m.answer.hukum : null;
+    app.innerHTML = `${header()}${timebarHtml()}${S.final ? '<p style="text-align:center;font-weight:800">🏁 SEZON FİNALİ: puanlar iki katı!</p>' : ''}${head}<div class="box panel">
+      <p>Bu turda sen: <b class="badge" id="pname">${PERSONA[d.persona].name}</b></p><p id="phint">${PERSONA[d.persona].hint}</p>
+      <label><b>Persona değiştir</b><select id="persona">${Object.entries(PERSONA).map(([key, p]) => `<option value="${key}" ${key === d.persona ? 'selected' : ''}>${p.name}</option>`).join('')}</select></label>
+      <p><b>Kilit laf yapıştır</b> (istersen)</p>
+      <div class="lafs">${S.choices.map(key => [key, HUKUM[key]]).map(([key, h]) => `<button class="btn ${d.hukum === key ? 'picked' : ''}" data-h="${key}">${h.label}<small>${h.hint}</small></button>`).join('')}</div>
+      <p><b>Hazır cevap</b> (dokun, istersen değiştir)</p>
+      <div class="choices">${m.ready.map(r => `<button class="btn plain ready" data-r="${esc(r)}">${esc(r)}</button>`).join('')}</div>
+      <textarea id="advice" maxlength="180" rows="3" placeholder="Ve/veya kendi cevabın: Şimdi şöyle şefim…">${esc(d.text || (m.answer && m.answer.text) || '')}</textarea>
+      <p class="muted">Günün kelimesi: <b>${esc(S.word)}</b> (+100)</p>
+      <button class="btn ink" id="send">${m.answer ? 'DEĞİŞTİR' : 'CEVABI YOLLA'}</button>
+      ${m.answer ? '<p>Alındı! Süre bitene kadar değiştirebilirsin.</p>' : ''}</div>`;
+    app.querySelectorAll('[data-h]').forEach(b => b.onclick = () => {
+      // İkinci dokunuş lafı geri alır
+      d.hukum = d.hukum === b.dataset.h ? null : b.dataset.h;
+      app.querySelectorAll('[data-h]').forEach(x => x.classList.toggle('picked', x.dataset.h === d.hukum));
     });
-    $('#send').onclick = () => {
-      if (d.yes == null || d.guess == null) return toast('İki soruyu da cevapla');
-      act('verdict', { idx: S.idx, yes: d.yes, guess: d.guess });
-    };
-  } else if (S.phase === 'advice') {
-    app.innerHTML = `${header()}${timebarHtml()}${head}<div class="box panel">
-      <p><b>${m.advice ? 'Tavsiyen alındı! Süre bitene kadar değiştirebilirsin.' : 'Dert sahibine ne dersin?'}</b></p>
-      <textarea id="advice" maxlength="140" rows="3" placeholder="Bence sen…">${esc(d.text || m.advice || '')}</textarea>
-      <button class="btn ink" id="send">${m.advice ? 'DEĞİŞTİR' : 'GÖNDER'}</button></div>`;
     $('#advice').oninput = e => { d.text = e.target.value; };
-    $('#send').onclick = () => act('advice', { idx: S.idx, text: $('#advice').value });
+    app.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { d.text = $('#advice').value = b.dataset.r; });
+    $('#persona').onchange = e => {
+      d.persona = e.target.value;
+      $('#pname').textContent = PERSONA[d.persona].name;
+      $('#phint').textContent = PERSONA[d.persona].hint;
+    };
+    $('#send').onclick = () => {
+      act('answer', { idx: S.idx, hukum: d.hukum, persona: d.persona, text: $('#advice').value });
+    };
   } else if (S.phase === 'vote') {
     app.innerHTML = `${header()}${timebarHtml()}
-      <p style="text-align:center;font-weight:800">${m.vote == null ? 'En iyi tavsiye hangisi?' : 'Oyun kilitlendi 🔒'}</p>
-      <div class="choices">${S.options.map((t, i) => `<button class="btn plain ${m.vote === i ? 'picked' : ''}" data-v="${i}"
-        ${m.vote != null || m.own === i ? 'disabled' : ''}>${esc(t)}${m.own === i ? ' (senin)' : ''}</button>`).join('')}</div>`;
+      <p style="text-align:center;font-weight:800">${m.vote == null ? 'En iyi cevap hangisi?' : 'Oyun kilitlendi 🔒'}</p>
+      <div class="choices">${S.options.map((o, i) => `<button class="btn plain ${m.vote === i ? 'picked' : ''}" data-v="${i}"
+        ${m.vote != null || m.own === i ? 'disabled' : ''}>${o.hukum ? `<b>${HUKUM[o.hukum].label}</b> ` : ''}${esc(o.text)}
+        <small>— ${PERSONA[o.persona].name}${m.own === i ? ' (senin)' : ''}</small></button>`).join('')}</div>`;
     app.querySelectorAll('[data-v]').forEach(b => b.onclick = () => act('vote', { idx: S.idx, choice: +b.dataset.v }));
   } else {
     const mail = S.idx + 1 >= S.total ? '' : `<div class="box panel">
       <p><b>Senin de derdin mi var?</b> Anonim yaz, sıradaki turda ekrana düşsün.</p>
-      ${m.mailed ? '<p>Mailin sırada 📮</p>' : `<textarea id="mail" maxlength="220" rows="3" placeholder="Sevgili O Tarz Mı ekibi…">${esc(d.mail)}</textarea>
-      <button class="btn ink" id="sendMail">MAİLİ GÖNDER</button>`}</div>`;
-    app.innerHTML = `${header()}${panel(`+${m.gain} puan`, `<p>Toplam <b>${m.score}</b></p>`, S.me.team)}${mail}`;
+      ${m.mailed ? '<p>Sorun sırada 📮</p>' : `<textarea id="mail" maxlength="220" rows="3" placeholder="Şefler selam…">${esc(d.mail)}</textarea>
+      <button class="btn ink" id="sendMail">SORUYU GÖNDER</button>`}</div>`;
+    const NAMES = { oy: 'Aldığın oylar', laf: 'Masanın lafını tutturdun', kelime: 'Günün kelimesi', ozgun: 'Kendi cümlen' };
+    const lines = Object.entries(m.why).map(([k, n]) => `<p>${NAMES[k]}: <b>+${n}</b></p>`).join('') || '<p>Bu turda puan yok. Sıradakinde!</p>';
+    const top = S.options.length && S.options[0].votes ? `<p>👑 Turun kazananı: <b>${esc(S.options[0].author)}</b></p>` : '';
+    app.innerHTML = `${header()}${panel(`+${m.gain} puan`, `${lines}<p>Toplam <b>${m.score}</b></p>${top}`, S.me.team)}${mail}`;
     if ($('#mail')) {
       $('#mail').oninput = e => { d.mail = e.target.value; };
       $('#sendMail').onclick = () => act('mail', { text: $('#mail').value });
@@ -187,7 +194,7 @@ function scale([left, right], target, guess = null) {
 }
 
 function renderExtra(app) {
-  const key = JSON.stringify([S.mode, S.phase, S.idx, S.mine, S.myRole, S.scores, S.narrator, S.options, S.teams, S.players_total]);
+  const key = JSON.stringify([S.mode, S.phase, S.idx, S.letter, S.mine, S.myRole, S.scores, S.narrator, S.options, S.teams, S.players_total]);
   if (built === 'extra' && key === renderKey) return tick();
   // Aynı ekran yeniden çiziliyorsa yazı kutusundaki imleç kaybolmasın
   const typing = document.activeElement && /^(fake|advice|mail)$/.test(document.activeElement.id) ? document.activeElement.id : null;

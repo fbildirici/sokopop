@@ -360,60 +360,111 @@
   };
 
   // ───────── O Tarz Mı? ─────────
+  // Herkes bir persona ağzından hüküm verir (Ayrıl / Sapla / Ahbab-ı tenasül) ve savunur
   const clean = (s, max) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, max);
+  const PERSONAS = ['sef', 'haldun', 'ekrem', 'bonomo', 'gevgev', 'beyhan', 'kazulet', 'mistik', 'anneanne', 'dayi', 'asko', 'doktor', 'steril', 'freud',
+    'kerrut', 'saglikli', 'tombul', 'caycia', 'kombici', 'erdal', 'kazim', 'aybars', 'tiktok', 'motivator', 'antrenor', 'mantar', 'aktivist', 'pasif', 'jack', 'tekzip'];
+  // Anonim soruya özel cevap yazılamaz; her derde uyanlar
+  const ANY_ANSWERS = ['Bunu bir hafta unut, hâlâ aklındaysa o zaman dert et.', 'Konuşun, ama yemekte; aç karnına ilişki tartışılmaz.', 'SS al, arkadaş grubuna sor, sonra tam tersini yap.', 'Hiçbir şey yapma, karşı taraf sıkılır.'];
+  // Oyuncudan gelen soruda uygun set bilinmez: hükümler + havuzdan rastgele
+  const EXTRA_LAFS = ['ss', 'anneanne', 'rahatla', 'carsamba', 'neolucam', 'nagaptim', 'hayat', 'dogrudur', 'konus', 'sabir', 'yokdeve', 'oyleboyle', 'bilim', 'simdi'];
+  const WORDS = ['dumanşov', 'dalyo', 'tenasül', 'şefim', 'sorunsal', 'bebiştay', 'anneanne', 'dayı'];
 
   function otarzRound(ctx, g) {
     g.idx++;
     if (g.idx >= g.total) return gameOver(ctx, g);
-    // Oyunculardan gelen anonim mail varsa sıradaki o olur
+    // Oyunculardan gelen anonim soru varsa sıradaki o olur
     const own = g.queue.shift();
-    if (own) g.letter = { from: 'Masadan Biri', text: own.text, live: true };
-    else {
-      const [from, text] = ctx.data.letters[g.items[g.idx]];
-      g.letter = { from, text };
+    if (own) {
+      g.letter = { title: 'Masadan Gelen', from: 'Gizli Dinleyici', text: own.text, live: true };
+      g.choices = ['ayril', 'sapla', 'ahbab', ...ctx.shuffle(EXTRA_LAFS.slice()).slice(0, 8)];
+    } else {
+      const [title, from, text, lafs] = ctx.data.letters[g.items[g.idx]];
+      g.letter = { title, from, text };
+      g.choices = ctx.shuffle(lafs.split(' '));
     }
-    g.verdicts = {};
-    g.advice = {};
+    g.ready = (!own && ctx.data.answers[g.letter.title]) || ANY_ANSWERS;
+    g.word = WORDS[Math.floor(Math.random() * WORDS.length)];
+    // Herkese farklı persona dağıtılır; oyuncu isterse değiştirir
+    const order = ctx.shuffle(PERSONAS.slice());
+    g.personas = {};
+    ctx.shuffle(Object.keys(ctx.S.players)).forEach((pid, i) => { g.personas[pid] = order[i % order.length]; });
+    g.answers = {};
     g.votes = {};
     g.options = [];
     g.gain = {};
-    open(ctx, g, 'verdict', ctx.S.settings.otarz.verdictTime);
+    g.result = null;
+    open(ctx, g, 'write', ctx.S.settings.otarz.writeTime);
   }
 
-  const otarzAdvice = (ctx, g) => open(ctx, g, 'advice', ctx.S.settings.otarz.writeTime);
+  const personaOf = (g, pid) => g.personas[pid] || 'sef';
+
+  const otarzFactor = g => (g.idx === g.total - 1 ? 2 : 1);
 
   function otarzVoting(ctx, g) {
-    g.options = ctx.shuffle(Object.entries(g.advice).map(([pid, text]) => ({ pid, text })));
-    // Oylayacak en az iki tavsiye yoksa doğrudan sonuca geç
+    g.why = {};
+    g.options = ctx.shuffle(Object.entries(g.answers).map(([pid, a]) => ({ pid, ...a })));
+    // Oylayacak en az iki cevap yoksa doğrudan sonuca geç
     if (g.options.length < 2) return otarzReveal(ctx, g);
     open(ctx, g, 'vote', ctx.S.settings.otarz.voteTime);
   }
 
+  const readyFor = (ctx, g, pid) => {
+    // Herkese dört hazır cevabın üçü, sırayla kaydırılmış
+    const i = Math.max(0, Object.keys(ctx.S.players).indexOf(pid));
+    return [0, 1, 2].map(k => g.ready[(i + k) % g.ready.length]);
+  };
+  const plain = s => String(s).toLocaleLowerCase('tr').replace(/[^\p{L}\p{N}]+/gu, '');
+
   function otarzReveal(ctx, g) {
-    const add = (pid, n) => {
-      g.points[pid] = (g.points[pid] || 0) + n;
-      g.gain[pid] = (g.gain[pid] || 0) + n;
+    const factor = otarzFactor(g);
+    g.why = g.why || {};
+    g.gain = {};
+    const add = (pid, kind, n) => {
+      const pts = n * factor;
+      const w = g.why[pid] || (g.why[pid] = {});
+      w[kind] = (w[kind] || 0) + pts;
+      const t = g.totals[pid] || (g.totals[pid] = {});
+      t[kind] = (t[kind] || 0) + pts;
+      g.points[pid] = (g.points[pid] || 0) + pts;
+      g.gain[pid] = (g.gain[pid] || 0) + pts;
+      const team = ctx.S.players[pid] ? ctx.S.players[pid].team : null;
+      if (team != null) g.sources[team][kind] += pts;
     };
-    const list = Object.values(g.verdicts);
-    const yes = list.filter(v => v.yes).length, no = list.length - yes;
-    const winner = yes === no ? null : yes > no;
-    for (const [pid, v] of Object.entries(g.verdicts)) if (winner !== null && v.guess === winner) add(pid, 200);
-    for (const i of Object.values(g.votes)) add(g.options[i].pid, 500);
-    g.result = { yes, no };
+    const counts = g.choices.map(h => Object.values(g.answers).filter(a => a.hukum === h).length);
+    const top = Math.max(0, ...counts);
+    const leaders = g.choices.filter((h, i) => top > 0 && counts[i] === top);
+    const winner = leaders.length === 1 ? leaders[0] : null;
+    const votes = g.options.map((o, i) => Object.values(g.votes).filter(x => x === i).length);
+    g.options.forEach((o, i) => {
+      if (!votes[i]) return;
+      add(o.pid, 'oy', votes[i] * 500);
+      // Hazır cevap değil, kendi cümlesiyse
+      if (plain(o.text) && !g.ready.some(r => plain(r) === plain(o.text))) add(o.pid, 'ozgun', 100);
+    });
+    for (const [pid, a] of Object.entries(g.answers)) {
+      if (a.hukum === winner) add(pid, 'laf', 200);
+      if (a.text.toLocaleLowerCase('tr').includes(g.word)) add(pid, 'kelime', 100);
+    }
+    const most = Math.max(0, ...votes);
+    if (most > 0) g.options.forEach((o, i) => {
+      if (votes[i] === most) g.best.push({ title: g.letter.title, text: o.text, hukum: o.hukum, persona: o.persona, author: ctx.pname(o.pid), votes: most });
+    });
+    g.result = { counts: Object.fromEntries(g.choices.map((h, i) => [h, counts[i]]).filter(([, n]) => n)), winner };
     g.phase = 'reveal';
     ctx.emit('reveal');
   }
 
-  const otarzNext = { verdict: otarzAdvice, advice: otarzVoting, vote: otarzReveal };
-  const otarzBox = g => ({ verdict: g.verdicts, advice: g.advice, vote: g.votes })[g.phase];
+  const otarzNext = { write: otarzVoting, vote: otarzReveal };
+  const otarzBox = g => ({ write: g.answers, vote: g.votes })[g.phase];
 
   const otarz = {
-    defaults: { rounds: 6, verdictTime: 30, writeTime: 75, voteTime: 40 },
-    limits: { rounds: [3, 15], verdictTime: [15, 60], writeTime: [30, 150], voteTime: [20, 90] },
+    defaults: { rounds: 6, writeTime: 90, voteTime: 60 },
+    limits: { rounds: [3, 15], writeTime: [30, 180], voteTime: [20, 120] },
     minPerTeam: 1,
     start(ctx) {
       const items = pick(ctx.S, 'otarz', ctx.data.letters.length, ctx.S.settings.otarz.rounds);
-      const g = { mode: 'otarz', items, total: items.length, idx: -1, points: {}, queue: [] };
+      const g = { mode: 'otarz', items, total: items.length, idx: -1, points: {}, queue: [], best: [], totals: {}, sources: [0, 1].map(() => ({ oy: 0, laf: 0, kelime: 0, ozgun: 0 })) };
       otarzRound(ctx, g);
       return g;
     },
@@ -426,31 +477,36 @@
         else return 'Geçersiz';
         return;
       }
+      if (a.type === 'skip') {
+        if (pid) return HOST_ONLY;
+        if (g.phase !== 'write') return 'Geçersiz';
+        g.items[g.idx] = pick(ctx.S, 'otarz', ctx.data.letters.length, 1)[0];
+        g.idx--;
+        otarzRound(ctx, g);
+        return;
+      }
       if (!me) return 'Önce katıl';
       if (a.type === 'mail') {
         const text = clean(a.text, 220);
         if (text.length < 10) return 'Derdini biraz daha anlat';
         if (g.idx >= g.total - 1) return 'Son turdayız, mail kutusu kapandı';
-        if (g.queue.some(m => m.pid === pid)) return 'Bir mailin zaten sırada';
+        if (g.queue.some(m => m.pid === pid)) return 'Bir sorun zaten sırada';
         g.queue.push({ pid, text });
         return;
       }
       if (a.idx !== g.idx) return 'Süre doldu';
-      if (a.type === 'verdict') {
-        if (g.phase !== 'verdict') return 'Süre doldu';
-        if (g.verdicts[pid]) return 'Kararın zaten kilitlendi';
-        if (typeof a.yes !== 'boolean' || typeof a.guess !== 'boolean') return 'Geçersiz';
-        g.verdicts[pid] = { yes: a.yes, guess: a.guess };
-      } else if (a.type === 'advice') {
-        if (g.phase !== 'advice') return 'Yazma süresi doldu';
-        const text = clean(a.text, 140);
-        if (!text) return 'Bir tavsiye yaz!';
-        g.advice[pid] = text;
+      if (a.type === 'answer') {
+        if (g.phase !== 'write') return 'Yazma süresi doldu';
+        const hukum = g.choices.includes(a.hukum) ? a.hukum : null;
+        const persona = PERSONAS.includes(a.persona) ? a.persona : personaOf(g, pid);
+        const text = clean(a.text, 180);
+        if (!hukum && text.length < 3) return 'Bir cevap yaz ya da kilit laf seç şefim!';
+        g.answers[pid] = { hukum, text, persona };
       } else if (a.type === 'vote') {
         if (g.phase !== 'vote') return 'Oylama süresi doldu';
         const o = g.options[Number(a.choice)];
         if (!o) return 'Geçersiz';
-        if (o.pid === pid) return 'Kendi tavsiyene oy veremezsin';
+        if (o.pid === pid) return 'Kendi cevabına oy veremezsin';
         if (g.votes[pid] != null) return 'Oyun zaten kilitlendi';
         g.votes[pid] = Number(a.choice);
       } else return 'Geçersiz';
@@ -466,24 +522,40 @@
       if (box && Object.keys(box).length && allIn(ctx.onlinePids(), box)) hurry(g);
     },
     view(ctx, g, pid) {
-      const v = { ...common(g), scores: mansetScores(ctx, g), expected: ctx.onlinePids().length, waitingMail: g.queue.length };
+      const v = { ...common(g), scores: mansetScores(ctx, g), expected: ctx.onlinePids().length };
       v.board = Object.entries(ctx.S.players)
         .map(([id, p]) => ({ pid: id, name: p.name, team: p.team, score: g.points[id] || 0, gain: g.gain[id] || 0 }))
         .sort((a, b) => b.score - a.score);
       v.done = Object.keys(otarzBox(g) || {}).length;
-      if (g.phase !== 'gameOver') v.letter = g.letter;
-      if (g.phase === 'vote') v.options = g.options.map(o => o.text);
+      v.final = otarzFactor(g) > 1;
+      if (g.phase === 'gameOver') {
+        v.best = g.best.slice().sort((a, b) => b.votes - a.votes).slice(0, 4);
+        v.sources = g.sources;
+        // Kalem kalem en çok toplayanlar
+        v.awards = ['oy', 'laf', 'kelime'].map(kind => {
+          const max = Math.max(0, ...Object.values(g.totals).map(t => t[kind] || 0));
+          return max ? { kind, points: max, names: Object.keys(g.totals).filter(p => g.totals[p][kind] === max).map(ctx.pname) } : null;
+        }).filter(Boolean);
+        v.sizes = [0, 1].map(t => ctx.teamPids(t).length);
+      }
+      if (g.phase !== 'gameOver') Object.assign(v, { letter: g.letter, word: g.word, choices: g.choices });
+      if (g.phase === 'vote') v.options = g.options.map(o => ({ text: o.text, hukum: o.hukum, persona: o.persona }));
       if (g.phase === 'reveal') {
         v.result = g.result;
         v.options = g.options
-          .map((o, i) => ({ text: o.text, author: ctx.pname(o.pid), votes: Object.values(g.votes).filter(x => x === i).length }))
+          .map((o, i) => {
+            const voters = Object.keys(g.votes).filter(p => g.votes[p] === i).map(ctx.pname);
+            return { text: o.text, hukum: o.hukum, persona: o.persona, author: ctx.pname(o.pid), team: ctx.S.players[o.pid] ? ctx.S.players[o.pid].team : 0, votes: voters.length, voters, why: g.why[o.pid] || {}, gain: g.gain[o.pid] || 0 };
+          })
           .sort((a, b) => b.votes - a.votes);
       }
-      // Mailin kimden geldiği hiçbir ekrana gönderilmez
+      // Sorunun kimden geldiği hiçbir ekrana gönderilmez
       if (pid) {
         v.mine = {
-          verdict: g.verdicts[pid] || null,
-          advice: g.advice[pid] || null,
+          persona: personaOf(g, pid),
+          ready: g.phase === 'write' ? readyFor(ctx, g, pid) : [],
+          why: (g.why && g.why[pid]) || {},
+          answer: g.answers[pid] || null,
           vote: g.votes[pid] ?? null,
           own: g.options.findIndex(o => o.pid === pid),
           mailed: g.queue.some(m => m.pid === pid),
