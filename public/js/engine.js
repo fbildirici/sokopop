@@ -219,7 +219,13 @@
 
     // ───────── Tabu ─────────
     function draw() {
-      if (!S.deck.length) S.deck = shuffle(cards.map((_, i) => i));
+      // Deste seçimi ya da kart sayısı değiştiyse desteyi yeniden kur
+      const onlyNew = S.settings.tabu.deck === 'new';
+      const key = (onlyNew ? 'new:' : 'all:') + cards.length;
+      if (!S.deck.length || S.deckKey !== key) {
+        S.deckKey = key;
+        S.deck = shuffle(cards.map((_, i) => i).filter(i => !onlyNew || cards[i].s === 2));
+      }
       return { id: ++S.cardSeq, ...cards[S.deck.pop()] };
     }
 
@@ -349,6 +355,7 @@
             st.tabu.duration = clamp(a.tabu.duration, 20, 180, st.tabu.duration);
             st.tabu.passLimit = clamp(a.tabu.passLimit, 0, 10, st.tabu.passLimit);
             st.tabu.rounds = clamp(a.tabu.rounds, 1, 10, st.tabu.rounds);
+            if (a.tabu.deck === 'all' || a.tabu.deck === 'new') st.tabu.deck = a.tabu.deck;
           }
           return;
         }
@@ -448,7 +455,10 @@
 
     return {
       state: S,
-      categories: CATS.map(c => ({ name: c, count: questions.filter(q => q.c === c).length })),
+      categories: CATS.map(c => {
+        const list = questions.filter(q => q.c === c);
+        return { name: c, count: list.length, fresh: list.every(q => q.s === 2) };
+      }),
 
       handle(a, pid = null) {
         const err = act(a || {}, pid);

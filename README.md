@@ -4,7 +4,7 @@
 
 ## Modlar
 
-**🎤 Bilgi Yarışması** — 545 soruluk, 24 kategorili arşivden her oyunda rastgele sorular (şıklar da karışır).
+**🎤 Bilgi Yarışması** — 705 soruluk, 32 kategorili arşivden her oyunda rastgele sorular (şıklar da karışır).
 Soru büyük ekranda, şıklar telefonlarda. Doğru ve hızlı olan çok kazanır:
 1000 puana kadar hız puanı, ilk doğruya +100, üst üste doğrulara seri bonusu.
 Sonda **takım şampiyonu**, **bireysel podyum** ve özel ödüller (Flaş Muhabir, Manşet Serisi) açıklanır.
@@ -49,5 +49,6 @@ Terminalde yazan ağ adresini (ör. `http://192.168.1.20:3000`) büyük ekranda 
 - Sorular: `public/data/questions.js` — `{ c: kategori, q: soru, a: [DOĞRU, yanlış, yanlış, yanlış], f: figür, x: açıklama }`
 - Tabu kartları: `public/data/tabu-cards.js`
 - Manşetler, "kaç kişiyiz" cümleleri, frekans skalaları: `public/data/mode-cards.js`
+- Yeni Sezon: `public/data/questions-sezon2.js` ve `public/data/tabu-cards-sezon2.js`. Lobide yalnızca yeni içerik seçilebilir.
 - Figür afişi: `public/img/figurler.webp` (soru ekranlarında ilgili karakter buradan kırpılır)
 - Dekor ikonları: `public/img/stickers/` (her açılışta sayfaya rastgele dağılır)

@@ -347,7 +347,7 @@ function renderTabu(app) {
   if (S.phase === 'playing') {
     const timebar = `<div class="timebar team${t}" id="timebar"><i id="timefill"></i><b id="timetxt"></b></div>`;
     const card = c => c ? `<div class="box card team${t}">
-        <div class="cat">90'lar magazin · ${esc(c.k)}</div>
+        <div class="cat">${c.s ? '✨ Yeni Sezon' : "90'lar magazin"} · ${esc(c.k)}</div>
         <div class="word">${esc(c.w)}</div>
         <div class="forbid-title">🚫 YASAK!</div>
         <ul>${c.t.map(x => `<li>${esc(x)}</li>`).join('')}</ul>

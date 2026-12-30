@@ -176,7 +176,7 @@ function buildLobby() {
 
   const settings = extra ? extra.settings(st[st.mode], opts) : quiz ? `
       <div class="row2">
-        <label class="field">Soru sayısı<select id="qCount">${opts([10, 15, 20, 25, 30, 40], st.quiz.count)}</select></label>
+        <label class="field">Soru sayısı<select id="qCount">${opts([10, 15, 20, 25, 30, 40, 50, 60], st.quiz.count)}</select></label>
         <label class="field">Süre / soru<select id="qTime">${opts([10, 15, 20, 25, 30], st.quiz.time, v => v + ' sn')}</select></label>
       </div>
       <label class="field">Takım puanı
@@ -186,14 +186,19 @@ function buildLobby() {
         </select></label>
       <label class="field toggle"><input type="checkbox" id="qAuto" ${st.quiz.autoNext ? 'checked' : ''}> Sorular kendiliğinden ilerlesin</label>
       <div class="field">Kategoriler <span class="muted" id="qPool"></span>
-        <div class="cats">${engine.categories.map(c => `<span class="chip" data-cat="${esc(c.name)}">${esc(c.name)} · ${c.count}</span>`).join('')}</div>
+        <div class="cats">
+          <button class="btn small" data-set="new">✨ Sadece Yeni Sezon</button>
+          <button class="btn small" data-set="all">Tüm arşiv</button>
+        </div>
+        <div class="cats">${engine.categories.map(c => `<span class="chip" data-cat="${esc(c.name)}">${c.fresh ? '✨ ' : ''}${esc(c.name)} · ${c.count}</span>`).join('')}</div>
       </div>`
     : `
       <div class="row2">
         <label class="field">Süre<select id="tDuration">${opts([30, 45, 60, 75, 90, 120], st.tabu.duration, v => v + ' sn')}</select></label>
         <label class="field">Pas hakkı<select id="tPass">${opts([0, 1, 2, 3, 4, 5], st.tabu.passLimit)}</select></label>
       </div>
-      <label class="field">Tur sayısı (her takım)<select id="tRounds">${opts([1, 2, 3, 4, 5, 6, 8], st.tabu.rounds)}</select></label>`;
+      <label class="field">Tur sayısı (her takım)<select id="tRounds">${opts([1, 2, 3, 4, 5, 6, 8, 10], st.tabu.rounds)}</select></label>
+      <label class="field">Deste<select id="tDeck">${opts(['all', 'new'], st.tabu.deck || 'all', v => v === 'new' ? `✨ Sadece Yeni Sezon (${TABU_CARDS.filter(c => c.s === 2).length} kart)` : `Tüm kartlar (${TABU_CARDS.length})`)}</select></label>`;
 
   const rules = extra ? MODE_INFO[st.mode].rules.map(r => `<li>${r}</li>`).join('') : quiz ? `
       <li>Sorular ekranda, şıklar <b>herkesin telefonunda</b>.</li>
@@ -236,6 +241,9 @@ function buildLobby() {
       quiz: { count: +$('#qCount').value, time: +$('#qTime').value, teamScore: $('#qTeamScore').value, autoNext: $('#qAuto').checked },
     });
     ['#qCount', '#qTime', '#qTeamScore', '#qAuto'].forEach(id => $(id).onchange = sendQuiz);
+    document.querySelectorAll('[data-set]').forEach(b => b.onclick = () => act('settings', {
+      quiz: { categories: engine.categories.filter(c => b.dataset.set === 'all' || c.fresh).map(c => c.name) },
+    }));
     document.querySelectorAll('[data-cat]').forEach(ch => ch.onclick = () => {
       const cur = new Set(S.settings.quiz.categories);
       cur.has(ch.dataset.cat) ? cur.delete(ch.dataset.cat) : cur.add(ch.dataset.cat);
@@ -243,9 +251,9 @@ function buildLobby() {
     });
   } else {
     const sendTabu = () => act('settings', {
-      tabu: { duration: +$('#tDuration').value, passLimit: +$('#tPass').value, rounds: +$('#tRounds').value },
+      tabu: { duration: +$('#tDuration').value, passLimit: +$('#tPass').value, rounds: +$('#tRounds').value, deck: $('#tDeck').value },
     });
-    ['#tDuration', '#tPass', '#tRounds'].forEach(id => $(id).onchange = sendTabu);
+    ['#tDuration', '#tPass', '#tRounds', '#tDeck'].forEach(id => $(id).onchange = sendTabu);
   }
 }
 
