@@ -102,3 +102,31 @@ const SCALES = [
   ['Unutulabilir saç modeli', 'İkonik saç modeli'],
   ['Kimse izlemedi', 'Sokaklar boşaldı'],
 ];
+
+// O Tarz Mı? — kurgu "dinleyici mailleri": [rumuz, dert]
+const LETTERS = [
+  ['Kararsız Kumanda', 'Sevgilimle dizi izlerken gizlice bir bölüm ileri gittim. Şimdi her sahnede "vay be" diye şaşırıyormuş gibi yapıyorum.'],
+  ['Apartman Mağduru', 'Üst komşumuz her gece 2\'de ceviz kırıyor. Kapısına bir kilo kırılmış ceviz bırakmayı düşünüyorum.'],
+  ['Gün Kurbanı', 'Annemin altın gününde yaptığı keki "ben yaptım" diye iş yerine götürdüm. Şimdi ekip doğum günleri için benden pasta istiyor.'],
+  ['Sessiz Grup Üyesi', 'Aile grubuna patronumu çekiştiren bir ses kaydı attım. Dayım "haklısın yeğenim" yazdı. Dayım patronumla aynı halı sahada.'],
+  ['Spor Salonu Hayaleti', 'Bir yıllık üyelik aldım, iki kere gittim. Arkadaşlarım fit göründüğümü söylüyor, bozmak istemiyorum.'],
+  ['Eski Sevgili Dedektifi', 'Eski sevgilimin yeni sevgilisinin kuzeninin düğün videosunu yanlışlıkla beğendim. Saat sabahın 4\'üydü.'],
+  ['Hediye Çıkmazı', 'Arkadaşımın bana geçen yıl verdiği mumu unutup bu yıl ona hediye ettim. "Aaa, ne kadar tanıdık" dedi.'],
+  ['Asansör Utangacı', 'Komşunun adını üç yıl önce yanlış anladım ve ona hâlâ Nurten diyorum. Meğer adı Sevgi\'ymiş. O da hiç düzeltmedi.'],
+  ['Düğün Kaçkını', 'Gitmediğim bir düğünü "çok güzeldi" diye övdüm. Düğün iptal olmuş.'],
+  ['Kuaför Koltuğu', 'Kuaför saçımı mahvetti, ben de "bayıldım" deyip bahşiş verdim. Şimdi haftaya randevu yazdı.'],
+  ['Yazlık Misafiri', '"Ne zaman istersen gel" dediğim arkadaş valiziyle geldi. Üç haftadır salonda. Dün kendine anahtar yaptırmış.'],
+  ['Buzdolabı Nöbetçisi', 'Ofiste birinin yoğurdunu üç ay boyunca yedim. Meğer yeni gelen müdürünmüş ve not yazmaya başladı.'],
+  ['Kararsız Damat Adayı', 'Sevgilimin babasına tavlada bilerek yenildim. Şimdi her hafta sonu "acemi, gel öğreteyim" diye çağırıyor.'],
+  ['Doğum Günü Sahtekârı', 'İnternette doğum günümü yanlış girmişim. Herkes kutladı, pasta aldılar, ben de sustum. Gerçeği altı ay sonra.'],
+  ['Karaoke Pişmanı', 'Şirket gecesinde mikrofonu kırk dakika bırakmadım. Pazartesi herkes bana nakaratla selam veriyor.'],
+  ['Mahalle Esnafı Sevdalısı', 'Her gün uğradığım bakkalı bırakıp indirim marketine gidiyorum. Poşetleri montumun içinde eve sokuyorum.'],
+  ['Toplantı Uyuklayanı', 'Çevrim içi toplantıda kameram açık uyumuşum. Uyanınca "bağlantım dondu" dedim ve aynı pozda beş dakika bekledim.'],
+  ['Kedi Vekili', 'Komşunun kedisine bakarken kedi kayboldu, benzer bir kedi buldum. Komşu "bu daha uslu olmuş" diyor.'],
+  ['Taksit Filozofu', 'Arkadaşım borcunu ödemiyor ama her gün tatil fotoğrafı atıyor. Fotoğrafların altına IBAN yazmak istiyorum.'],
+  ['Falcı Müdavimi', 'Arkadaşıma fal bakar gibi yapıp duyduğum dedikoduları söylüyorum. Artık herkes bana fincan getiriyor.'],
+  ['Trafik Şairi', 'Kavga ettiğim sürücü iş görüşmesinde karşıma müdür olarak çıktı. İşe de aldı. Henüz hatırlamadı.'],
+  ['Nostalji Bağımlısı', 'Evde hâlâ kaset dinliyorum ve misafirlere zorla karışık kaset hediye ediyorum. İnsanlar gelmemeye başladı.'],
+  ['Diyet Dedektifi', 'Ev arkadaşımla diyete girdik. Gece gizli gizli döner söylerken kapıda onun kuryesiyle karşılaştım.'],
+  ['Yanlış Cenaze', 'Yanlış salona girip tanımadığım bir nişanda takı taktım. Aile beni albüme koymak için adımı soruyor.'],
+];

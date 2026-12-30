@@ -17,6 +17,8 @@ Sonda **takım şampiyonu**, **bireysel podyum** ve özel ödüller (Flaş Muhab
 
 **📻 Frekans** — Anlatıcı skaladaki gizli noktayı telefonunda görür ve tek bir örnek söyler; takımı ibreyi oraya getirir (4 / 3 / 2 puan). Her takımda en az 2 kişi gerekir.
 
+**📮 O Tarz Mı?** — O Tarz Mı? podcastinden esinlenen (resmi bağı olmayan) mod. Ekrana kurgu bir dinleyici maili düşer; herkes gizlice "o tarz mı" diye karar verir ve masanın çoğunluğunu tahmin eder (+200), sonra tavsiye yazar ve en iyisi oylanır (oy başı +500). Oyuncular kendi dertlerini anonim gönderebilir.
+
 Takımlar adlarını telefonlarından değiştirebilir.
 
 ## Nasıl çalışır

@@ -155,6 +155,10 @@ const MODE_INFO = {
     rules: ['Anlatıcı skaladaki <b>gizli noktayı</b> kendi telefonunda görür ve <b>tek bir örnek</b> söyler.', 'Takımı ibreyi noktaya getirmeye çalışır; rakip karışmaz.', 'Ne kadar yakın, o kadar puan: <b>4, 3 ya da 2</b>. Her takımda en az 2 kişi.'],
   },
 };
+MODE_INFO.otarz = {
+  title: '📮 O Tarz Mı?', color: 'pink',
+  rules: ['Ekrana bir <b>dinleyici maili</b> düşer. Gizlice karar ver: <b>O TARZ</b> mı, değil mi? Masanın çoğunluğunu bilen <b>+200</b>.', 'Sonra herkes dert sahibine bir <b>tavsiye</b> yazar, en iyisi oylanır: her oy <b>+500</b>.', 'Kendi derdini de <b>anonim</b> gönderebilirsin, sıradaki turda ekrana düşer.', 'O Tarz Mı? podcastinden esinlendi; programla resmi bir bağı yoktur.'],
+};
 const fmtSec = ms => (ms / 1000).toFixed(1).replace('.', ',') + ' sn';
 const LOG_ICON = { ok: '✓', taboo: '✗', pass: '↷', time: '⏱' };
 

@@ -146,6 +146,10 @@
   .guess-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; width: min(700px, 100%); }
   .guess-cards .tscore { flex-direction: column; text-align: center; }
 
+  .letter { max-width: 900px; border: 4px solid var(--ink); border-radius: 14px; background: #fff; box-shadow: var(--shadow); padding: 16px 24px; }
+  .letter small { font-weight: 800; letter-spacing: 1px; color: var(--purple); }
+  .letter p { margin: 8px 0 0; font-size: clamp(20px, 2.2vw, 30px); font-weight: 700; line-height: 1.4; }
+
   @media (max-width: 1000px) {
     .fakes, .guess-cards { grid-template-columns: 1fr; }
     body { padding: 16px; }

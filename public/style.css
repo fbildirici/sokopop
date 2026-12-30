@@ -115,7 +115,8 @@ input, select {
   color: var(--ink);
   width: 100%;
 }
-input:focus, select:focus { outline: 3px solid var(--pink); outline-offset: 1px; }
+textarea { font: inherit; font-weight: 700; border: 3px solid var(--ink); border-radius: 10px; padding: 10px 12px; width: 100%; resize: vertical; }
+textarea:focus, input:focus, select:focus { outline: 3px solid var(--pink); outline-offset: 1px; }
 
 /* Flaş efekti */
 .flash {

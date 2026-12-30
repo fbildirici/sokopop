@@ -107,6 +107,37 @@ const EXTRA_HOST = {
   },
 };
 
+const letterHtml = l => `<div class="letter"><small>📮 ${l.live ? 'MASADAN ANONİM MAİL' : 'DİNLEYİCİ MAİLİ'} · rumuz: ${esc(l.from)}</small><p>${esc(l.text)}</p></div>`;
+
+EXTRA_HOST.otarz = {
+  settings: (st, opts) => `
+    ${field('Mail sayısı', 'rounds', [3, 5, 6, 8, 10, 12], st.rounds, opts)}
+    <div class="row2">
+      ${field('Karar süresi', 'verdictTime', [20, 30, 45], st.verdictTime, opts, sec)}
+      ${field('Yazma süresi', 'writeTime', [45, 60, 75, 90, 120], st.writeTime, opts, sec)}
+    </div>
+    ${field('Oylama süresi', 'voteTime', [30, 40, 60], st.voteTime, opts, sec)}`,
+  body() {
+    if (S.phase === 'gameOver') {
+      return finalHtml(`<ol class="lb">${S.board.slice(0, 5).map((p, i) => `<li class="team${p.team}">
+        <span class="rk">${i + 1}</span><span>${esc(p.name)}</span><span></span><span class="sc">${p.score}</span></li>`).join('')}</ol>`);
+    }
+    const head = letterHtml(S.letter);
+    if (S.phase === 'verdict') return `<div class="stagehead">${head}<p class="headline-card">O tarz mı?</p>${waiting('karar verdi')}</div>`;
+    if (S.phase === 'advice') return `<div class="stagehead">${head}<p><b>Telefonlardan tavsiyenizi yazın!</b></p>${waiting('yazdı')}</div>`;
+    if (S.phase === 'vote') {
+      return `<div class="stagehead">${head}<p><b>Tavsiyeleri yüksek sesle okuyun, en iyisine oy verin.</b></p>${waiting('oy verdi')}</div>
+        <div class="fakes">${S.options.map(t => `<div class="fake">${esc(t)}</div>`).join('')}</div>`;
+    }
+    const { yes, no } = S.result;
+    const verdict = yes === no ? 'MASA İKİYE BÖLÜNDÜ' : yes > no ? 'O TARZ!' : 'O TARZ DEĞİL!';
+    return `<div class="stagehead">${head}<h2 class="headline">${verdict}</h2><p><b>${yes} "O tarz" · ${no} "Değil"</b></p></div>
+      <div class="fakes">${S.options.map((o, i) => `<div class="fake ${!i && o.votes ? 'truth' : ''}">${esc(o.text)}
+        <small>${esc(o.author)} · ${o.votes} oy</small></div>`).join('')}</div>
+      <div class="gains">${S.board.filter(p => p.gain).map(p => `<span class="chip">${esc(p.name)} +${p.gain}</span>`).join('')}</div>`;
+  },
+};
+
 let extraKey = null;
 function renderExtra() {
   if (built !== 'extra') {
@@ -132,7 +163,9 @@ function renderExtra() {
   const last = S.idx + 1 >= S.total;
   const label = {
     write: 'Oylamaya geç ⏭',
-    vote: 'Gerçeği göster ⏭',
+    verdict: 'Tavsiyelere geç ⏭',
+    advice: 'Oylamaya geç ⏭',
+    vote: S.mode === 'otarz' ? 'Sonucu göster ⏭' : 'Gerçeği göster ⏭',
     ask: 'Sonucu göster ⏭',
     guess: 'Noktayı göster ⏭',
     reveal: last ? 'Finale geç 🏆' : 'Sıradaki ▶',
