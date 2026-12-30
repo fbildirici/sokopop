@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Şokopop — Deneme Masası</title>
+<style>
+  body { margin: 0; padding: 12px; background: #141014; color: #fff; font: 700 14px system-ui, sans-serif; }
+  p { margin: 0 0 10px; }
+  iframe { border: 0; border-radius: 12px; background: #ffe14d; }
+  #host { width: 100%; height: 70vh; }
+  .phones { display: flex; gap: 12px; overflow-x: auto; margin-top: 12px; }
+  .phones iframe { width: 360px; height: 720px; flex: none; }
+  button { font: inherit; padding: 6px 12px; border-radius: 8px; border: 0; cursor: pointer; }
+</style>
+</head>
+<body>
+<p>DENEME MASASI: üstte büyük ekran, altta 4 sahte telefon (1 ve 3 birinci takım, 2 ve 4 ikinci takım). Telefonlar kendiliğinden katılır. <button id="reload">Telefonları yenile</button></p>
+<iframe id="host" src="/host" title="Büyük ekran"></iframe>
+<div class="phones" id="phones"></div>
+<script>
+  // Oda kodunu büyük ekran üretir; hazır olunca telefonları bağla
+  function load() {
+    const code = localStorage.getItem('sokopop-room');
+    if (!code) return setTimeout(load, 300);
+    document.getElementById('phones').innerHTML = [1, 2, 3, 4]
+      .map(n => `<iframe src="/play?room=${code}&deneme=${n}" title="Telefon ${n}"></iframe>`).join('');
+  }
+  document.getElementById('host').onload = load;
+  document.getElementById('reload').onclick = load;
+</script>
+</body>
+</html>

@@ -1,10 +1,13 @@
 // Telefon: odaya bağlanır, cevap / tabu aksiyonlarını büyük ekrana yollar
 const params = new URLSearchParams(location.search);
 let code = (params.get('room') || store.get('sokopop-lastroom') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-let pid = store.get('sokopop-pid');
+// Deneme masası (deneme.html): aynı tarayıcıdaki her sahte telefonun ayrı kimliği olur
+const deneme = /^[1-4]$/.test(params.get('deneme') || '') ? Number(params.get('deneme')) : 0;
+const PID_KEY = deneme ? 'sokopop-pid-deneme' + deneme : 'sokopop-pid';
+let pid = store.get(PID_KEY);
 if (!pid || !/^[a-z0-9]{6,40}$/i.test(pid)) {
   pid = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
-  store.set('sokopop-pid', pid);
+  store.set(PID_KEY, pid);
 }
 let pickTeam = params.get('team') === '1' ? 1 : 0;
 let S = null, net = null, netState = 'connecting';
@@ -20,7 +23,8 @@ async function act(type, data = {}) {
 }
 
 function start() {
-  store.set('sokopop-lastroom', code);
+  if (!deneme) store.set('sokopop-lastroom', code);
+  let autoJoin = deneme > 0;
   net = joinRoom({
     code,
     pid,
@@ -30,6 +34,8 @@ function start() {
       S = s;
       render();
       if (ev) onEvent(ev);
+      if (autoJoin && !S.me) act('join', { name: 'Deneme ' + deneme, team: (deneme - 1) % 2 });
+      autoJoin = false;
     },
     onStatus: st => {
       netState = st;
