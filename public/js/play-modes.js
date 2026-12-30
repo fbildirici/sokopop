@@ -130,7 +130,7 @@ const EXTRA_PLAY = {
 
 // O Tarz Mı?
 EXTRA_PLAY.otarz = (app, d) => {
-  const head = `<div class="box panel"><p class="muted">📮 rumuz: <b>${esc(S.letter.from)}</b></p><p class="letter-text">${esc(S.letter.text)}</p></div>`;
+  const head = `<div class="box panel"><p class="muted">📮 ${S.letter.ep ? `${esc(S.letter.ep)} · ` : ''}rumuz: <b>${esc(S.letter.from)}</b></p><p class="letter-text">${esc(S.letter.text)}</p></div>`;
   const m = S.mine;
   if (S.phase === 'write') {
     if (!d.persona) d.persona = m.answer ? m.answer.persona : m.persona;
@@ -141,7 +141,7 @@ EXTRA_PLAY.otarz = (app, d) => {
       <p><b>Kilit laf yapıştır</b> (istersen)</p>
       <div class="lafs">${S.choices.map(key => [key, HUKUM[key]]).map(([key, h]) => `<button class="btn ${d.hukum === key ? 'picked' : ''}" data-h="${key}">${h.label}<small>${h.hint}</small></button>`).join('')}</div>
       <p><b>Hazır cevap</b> (dokun, istersen değiştir)</p>
-      <div class="choices">${m.ready.map(r => `<button class="btn plain ready" data-r="${esc(r)}">${esc(r)}</button>`).join('')}</div>
+      <div class="choices">${m.ready.map((r, i) => `<button class="btn plain ready" data-r="${esc(r.t)}" data-i="${i}">${r.h ? `<b>${HUKUM[r.h].label}</b> ` : ''}${esc(r.t)}</button>`).join('')}</div>
       <textarea id="advice" maxlength="180" rows="3" placeholder="Ve/veya kendi cevabın: Şimdi şöyle şefim…">${esc(d.text || (m.answer && m.answer.text) || '')}</textarea>
       <p class="muted">Günün kelimesi: <b>${esc(S.word)}</b> (+100)</p>
       <button class="btn ink" id="send">${m.answer ? 'DEĞİŞTİR' : 'CEVABI YOLLA'}</button>
@@ -152,7 +152,14 @@ EXTRA_PLAY.otarz = (app, d) => {
       app.querySelectorAll('[data-h]').forEach(x => x.classList.toggle('picked', x.dataset.h === d.hukum));
     });
     $('#advice').oninput = e => { d.text = e.target.value; };
-    app.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { d.text = $('#advice').value = b.dataset.r; });
+    app.querySelectorAll('[data-r]').forEach(b => b.onclick = () => {
+      d.text = $('#advice').value = b.dataset.r;
+      // Bölüm sorularında cevap lafıyla birlikte gelir
+      const h = m.ready[b.dataset.i].h;
+      if (!h) return;
+      d.hukum = h;
+      app.querySelectorAll('[data-h]').forEach(x => x.classList.toggle('picked', x.dataset.h === h));
+    });
     $('#persona').onchange = e => {
       d.persona = e.target.value;
       $('#pname').textContent = PERSONA[d.persona].name;

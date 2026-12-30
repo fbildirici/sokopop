@@ -107,7 +107,7 @@ const EXTRA_HOST = {
   },
 };
 
-const letterHtml = (l, word) => `<div class="letter"><small>📮 BÖLÜM: ${esc(l.title)} · rumuz: ${esc(l.from)}</small><p>${esc(l.text)}</p></div>
+const letterHtml = (l, word) => `<div class="letter"><small>📮 ${l.ep ? `${esc(l.ep)} bölümünden` : 'BÖLÜM'}: ${esc(l.title)} · rumuz: ${esc(l.from)}</small><p>${esc(l.text)}</p></div>
   <span class="chip">Günün kelimesi: <b>${esc(word)}</b> +100</span>`;
 const answerHtml = o => `${o.hukum ? `<span class="stamp ${o.hukum}">${HUKUM[o.hukum].label}</span>` : ''}<div>${esc(o.text)}</div>
   <small>— ${PERSONA[o.persona].name} ağzından</small>`;

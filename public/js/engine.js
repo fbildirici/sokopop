@@ -35,7 +35,7 @@
       cardSeq: 0,
     };
     // O Tarz Mı?'nın ilk sürümünden kalan yarım oyun yeni kurallarla sürdürülemez
-    if (S.game && S.game.mode === 'otarz' && !(S.game.ready && S.game.totals)) S.game = null;
+    if (S.game && S.game.mode === 'otarz' && !(S.game.ready && S.game.totals && S.game.ready[0].t)) S.game = null;
     // Eski kayıtlı oyunlarda yeni modların ayarları yoktur
     for (const [key, m] of Object.entries(MODES)) S.settings[key] = { ...m.defaults, ...S.settings[key] };
     // Arşive sonradan eklenen kategoriler, kayıtlı oyunu olan büyük ekranda da açık gelsin

@@ -370,20 +370,44 @@
   const EXTRA_LAFS = ['ss', 'anneanne', 'rahatla', 'carsamba', 'neolucam', 'nagaptim', 'hayat', 'dogrudur', 'konus', 'sabir', 'yokdeve', 'oyleboyle', 'bilim', 'simdi'];
   const WORDS = ['dumanşov', 'dalyo', 'tenasül', 'şefim', 'sorunsal', 'bebiştay', 'anneanne', 'dayı'];
 
+  // Bölümlerden gelen sorular (fresh ve sonrası) bitmeden eskiler sorulmaz
+  function pickLetters(ctx, n) {
+    const { letters, fresh } = ctx.data;
+    const S = ctx.S;
+    S.used = S.used || {};
+    let used = S.used.otarz || [];
+    const list = [];
+    while (list.length < Math.min(n, letters.length)) {
+      const free = letters.map((_, i) => i).filter(i => !used.includes(i) && !list.includes(i));
+      if (!free.length) { used = []; continue; }
+      const first = free.filter(i => i >= fresh);
+      const pool = first.length ? first : free;
+      const i = pool[Math.floor(Math.random() * pool.length)];
+      list.push(i);
+      used.push(i);
+    }
+    S.used.otarz = used;
+    return list;
+  }
+
   function otarzRound(ctx, g) {
     g.idx++;
     if (g.idx >= g.total) return gameOver(ctx, g);
     // Oyunculardan gelen anonim soru varsa sıradaki o olur
     const own = g.queue.shift();
+    let episode;
     if (own) {
       g.letter = { title: 'Masadan Gelen', from: 'Gizli Dinleyici', text: own.text, live: true };
       g.choices = ['ayril', 'sapla', 'ahbab', ...ctx.shuffle(EXTRA_LAFS.slice()).slice(0, 8)];
     } else {
-      const [title, from, text, lafs] = ctx.data.letters[g.items[g.idx]];
-      g.letter = { title, from, text };
+      const [title, from, text, lafs, ep, ready] = ctx.data.letters[g.items[g.idx]];
+      g.letter = { title, from, text, ep };
+      episode = ready;
       g.choices = ctx.shuffle(lafs.split(' '));
     }
-    g.ready = (!own && ctx.data.answers[g.letter.title]) || ANY_ANSWERS;
+    // Hazır cevap: { t: metin, h: bağlı olduğu laf }
+    g.ready = episode ? episode.map(([h, t]) => ({ h, t }))
+      : ((!own && ctx.data.answers[g.letter.title]) || ANY_ANSWERS).map(t => ({ h: null, t }));
     g.word = WORDS[Math.floor(Math.random() * WORDS.length)];
     // Herkese farklı persona dağıtılır; oyuncu isterse değiştirir
     const order = ctx.shuffle(PERSONAS.slice());
@@ -440,7 +464,7 @@
       if (!votes[i]) return;
       add(o.pid, 'oy', votes[i] * 500);
       // Hazır cevap değil, kendi cümlesiyse
-      if (plain(o.text) && !g.ready.some(r => plain(r) === plain(o.text))) add(o.pid, 'ozgun', 100);
+      if (plain(o.text) && !g.ready.some(r => plain(r.t) === plain(o.text))) add(o.pid, 'ozgun', 100);
     });
     for (const [pid, a] of Object.entries(g.answers)) {
       if (a.hukum === winner) add(pid, 'laf', 200);
@@ -463,7 +487,7 @@
     limits: { rounds: [3, 15], writeTime: [30, 180], voteTime: [20, 120] },
     minPerTeam: 1,
     start(ctx) {
-      const items = pick(ctx.S, 'otarz', ctx.data.letters.length, ctx.S.settings.otarz.rounds);
+      const items = pickLetters(ctx, ctx.S.settings.otarz.rounds);
       const g = { mode: 'otarz', items, total: items.length, idx: -1, points: {}, queue: [], best: [], totals: {}, sources: [0, 1].map(() => ({ oy: 0, laf: 0, kelime: 0, ozgun: 0 })) };
       otarzRound(ctx, g);
       return g;
@@ -480,7 +504,7 @@
       if (a.type === 'skip') {
         if (pid) return HOST_ONLY;
         if (g.phase !== 'write') return 'Geçersiz';
-        g.items[g.idx] = pick(ctx.S, 'otarz', ctx.data.letters.length, 1)[0];
+        g.items[g.idx] = pickLetters(ctx, 1)[0];
         g.idx--;
         otarzRound(ctx, g);
         return;
